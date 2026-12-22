@@ -3,8 +3,12 @@ from datetime import date, datetime, time, timedelta
 
 # Raw values outside this range mean "no reading" (0, 254 and 255 are common).
 HR_OK = "hr BETWEEN 10 AND 249"
-# Raw kinds the watch uses for sleep minutes. An estimate: see README.
-SLEEP_KINDS = "kind BETWEEN 120 AND 122"
+# The watch marks every sleep minute as kind 120. Stages come from its REM and deep
+# scores (low 7 bits), with the same thresholds Gadgetbridge uses. Gadgetbridge calls
+# those thresholds arbitrary, so stages are estimates.
+SLEEP = "kind=120"
+REM = f"{SLEEP} AND COALESCE(rem,0)&127 > 55"
+DEEP = f"{SLEEP} AND NOT COALESCE(rem,0)&127 > 55 AND COALESCE(deep,0)&127 > 42"
 
 
 def day_start(day, tz, hour=0):
@@ -42,10 +46,12 @@ def daily(db, device, end, days, tz):
                 f"SELECT ROUND({agg}(value)) FROM metric WHERE device=? AND name=? "
                 "AND ts>=? AND ts<?", (device, name, a, b)).fetchone()[0]
         # A night belongs to the day you wake up on: 18:00 to 18:00.
-        row["sleep_min"] = db.execute(
-            f"SELECT COUNT(*) FROM minute WHERE device=? AND ts>=? AND ts<? AND {SLEEP_KINDS}",
-            (device, day_start(day - timedelta(days=1), tz, 18), day_start(day, tz, 18)),
-        ).fetchone()[0] or None
+        total, rem, deep = db.execute(
+            f"SELECT COUNT(*), SUM({REM}), SUM({DEEP}) FROM minute "
+            f"WHERE device=? AND ts>=? AND ts<? AND {SLEEP}",
+            (device, day_start(day - timedelta(days=1), tz, 18), day_start(day, tz, 18))).fetchone()
+        row.update(sleep_min=total or None, sleep_rem=rem, sleep_deep=deep,
+                   sleep_light=total - rem - deep if total else None)
         out.append(row)
     return out
 

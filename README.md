@@ -62,12 +62,11 @@ forward the port to the internet; for remote access use a VPN such as WireGuard.
 
 ## Limits
 
-- **Sleep is an estimate**: it counts minutes the watch marked with raw kinds 120 to 122.
-  Deep, light and REM stages are not shown yet. The watch's own sleep sessions are stored
-  undecoded so they can be added for past nights.
-- Table names and units come from an existing
-  [Gadgetbridge exporter](https://github.com/bentasker/gadgetbridge_to_influxdb), and have
-  so far been tested only with synthetic data.
+- **Sleep stages are estimates.** They use the same per-minute scores and thresholds as
+  Gadgetbridge, whose source calls the thresholds arbitrary. Newer Gadgetbridge versions
+  also save the watch's own sleep sessions; WatchLocal stores those undecoded for now.
+- Table formats were checked against Gadgetbridge's December 2024 source, but so far
+  tested only with synthetic data, not a real export.
 
 ## Development
 

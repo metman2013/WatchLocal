@@ -74,6 +74,8 @@ class Reporting(Base):
         d = report.daily(self.db, 1, date(2023, 11, 14), 1, UTC)[0]
         self.assertLess(d["hr_max"], 150)
         self.assertEqual(d["sleep_min"], 390)
+        # 00:00-06:30 is four full cycles plus 30 minutes (20 deep, 10 light)
+        self.assertEqual((d["sleep_deep"], d["sleep_light"], d["sleep_rem"]), (100, 210, 80))
 
     def test_day_length_follows_dst(self):
         d = report.one_day(self.db, 1, date(2023, 11, 5), ZoneInfo("America/New_York"))

@@ -27,7 +27,8 @@ const clock = ts => new Date(ts * 1000).toLocaleTimeString([], {hour: "2-digit",
 const dayName = d => new Date(d + "T12:00Z").toLocaleDateString([], {month: "short", day: "numeric", timeZone: "UTC"});
 
 const FIELDS = [
-  ["steps", "Steps", num], ["sleep_min", "Sleep (estimate)", hours],
+  ["steps", "Steps", num], ["sleep_min", "Sleep", hours],
+  ["sleep_deep", "Deep sleep", hours], ["sleep_light", "Light sleep", hours], ["sleep_rem", "REM sleep", hours],
   ["hr_resting", "Resting heart rate", v => v == null ? "–" : v + " bpm"],
   ["hr_avg", "Average heart rate", v => v == null ? "–" : v + " bpm"],
   ["spo2", "Blood oxygen", v => v == null ? "–" : v + "%"],
@@ -51,12 +52,19 @@ function tip(event, text) {
   t.style.top = Math.max(event.clientY - 40, 4) + "px";
 }
 
-// points: [{x, y, label}], x in 0..1. Returns a card.
-function chart({title, sub, points, kind, format = num, xTicks, gap = Infinity, min, unit = 1}) {
+const STAGES = [["sleep_deep", "Deep"], ["sleep_light", "Light"], ["sleep_rem", "REM"]];
+
+// points: [{x, y, label, parts?}], x in 0..1. parts stack from the baseline. Returns a card.
+function chart({title, sub, points, kind, format = num, xTicks, gap = Infinity, min, unit = 1, legend}) {
   const card = el("div", null, "card");
   card.append(el("h2", title), el("p", sub));
   const known = points.filter(p => p.y != null);
   if (!known.length) { card.append(el("div", "No readings", "empty")); return card; }
+  if (legend) {
+    const box = el("div", null, "legend");
+    legend.forEach((name, i) => { const k = el("span", name); k.prepend(el("i", null, "s" + (i + 1))); box.append(k); });
+    card.append(box);
+  }
   const ys = known.map(p => p.y);
   const tk = ticks((kind === "bar" ? 0 : min ?? Math.min(...ys)) / unit, Math.max(...ys, 1) / unit).map(v => v * unit);
   const lo = tk[0], hi = tk.at(-1);
@@ -68,9 +76,17 @@ function chart({title, sub, points, kind, format = num, xTicks, gap = Infinity, 
   if (kind === "bar") {
     const w = Math.max(Math.min((W - L - R) / points.length - 2, 24), 1);
     for (const p of known) {
-      const x = X(p.x) - w / 2, top = Y(p.y), h = Y(lo) - top, r = Math.min(4, w / 2, h);
-      s.append(svg("path", {class: "bar",
-        d: `M${x},${top + h}V${top + r}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}V${top + h}z`}));
+      const x = X(p.x) - w / 2, parts = p.parts || [p.y], last = parts.findLastIndex(v => v > 0);
+      let sum = 0;
+      parts.forEach((v, i) => {
+        if (!v) return;
+        const base = Y(sum);
+        sum += v;
+        // 2px gap between stacked parts; only the topmost end is rounded
+        const top = Math.min(Y(sum) + (i < last ? 2 : 0), base), r = i === last ? Math.min(4, w / 2, base - top) : 0;
+        s.append(svg("path", {class: "bar s" + (i + 1),
+          d: `M${x},${base}V${top + r}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}V${base}z`}));
+      });
     }
   } else {
     let d = "", last = null;
@@ -91,7 +107,7 @@ function chart({title, sub, points, kind, format = num, xTicks, gap = Infinity, 
     const p = known.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a);
     cross.setAttribute("x1", X(p.x)); cross.setAttribute("x2", X(p.x));
     cross.setAttribute("visibility", "visible");
-    tip(e, `${p.label}: ${format(p.y)}`);
+    tip(e, `${p.label}: ${format(p.y)}` + (p.parts ? ` (${p.parts.map((v, i) => `${legend[i]} ${format(v)}`).join(", ")})` : ""));
   });
   hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); tip(); });
   card.append(s);
@@ -124,7 +140,8 @@ async function draw() {
   $("charts").replaceChildren(
     chart({title: "Heart rate", sub: `bpm, 5-minute average, ${on}`, points: within(day.hr), gap: 1800 / span, xTicks: dayTicks}),
     chart({title: "Steps", sub: `per day, ${over}`, points: trend("steps"), kind: "bar", xTicks: trendTicks}),
-    chart({title: "Sleep (estimate)", sub: `per night, ${over}`, points: trend("sleep_min"), kind: "bar", format: hours, unit: 60, xTicks: trendTicks}),
+    chart({title: "Sleep", sub: `per night, estimated stages, ${over}`, legend: STAGES.map(s => s[1]),
+      points: trend("sleep_min").map((p, i) => ({...p, parts: STAGES.map(s => days[i][s[0]] || 0)})), kind: "bar", format: hours, unit: 60, xTicks: trendTicks}),
     chart({title: "Resting heart rate", sub: `bpm, ${over}`, points: trend("hr_resting"), xTicks: trendTicks}),
     chart({title: "Stress", sub: `0 to 100, ${on}`, points: within(day.stress), gap: 3600 / span, min: 0, xTicks: dayTicks}),
     chart({title: "Blood oxygen", sub: `%, ${on}`, points: within(day.spo2), gap: 7200 / span, xTicks: dayTicks}),
