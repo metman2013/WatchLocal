@@ -1,0 +1,8 @@
+# Health data must never be committed
+/data/
+/inbox/*
+!/inbox/.gitkeep
+*.db
+*.sqlite
+.env
+__pycache__/

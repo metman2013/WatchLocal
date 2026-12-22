@@ -1,0 +1,13 @@
+services:
+  watchlocal:
+    build: .
+    restart: unless-stopped
+    ports:
+      # Only this computer by default. See README before opening it to your LAN.
+      - "${WATCHLOCAL_BIND:-127.0.0.1}:${WATCHLOCAL_PORT:-8080}:8080"
+    environment:
+      TZ: ${TZ:-UTC}
+      WATCHLOCAL_PASSWORD: ${WATCHLOCAL_PASSWORD:-}
+    volumes:
+      - ./data:/data
+      - ${WATCHLOCAL_INBOX_DIR:-./inbox}:/inbox:ro
