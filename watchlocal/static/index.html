@@ -3,28 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WatchLocal</title>
+<title>WatchLocal: your watch data</title>
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
 </head>
 <body>
+<a class="skip" href="#charts-heading">Skip to charts</a>
 <header>
   <h1>WatchLocal</h1>
   <p id="status" role="status">Loading…</p>
 </header>
+<p id="error" role="alert"></p>
+<p id="announce" role="status" class="sr-only"></p>
 <main id="main" hidden>
-  <div class="filters">
+  <form class="filters" aria-label="Choose what to show">
     <label>Watch <select id="device"></select></label>
-    <label>Day <input type="date" id="date"></label>
+    <label>Day <input type="date" id="date" min="2000-01-01" max="2100-01-01" required></label>
     <label>Trend <select id="days">
       <option value="7">7 days</option><option value="30" selected>30 days</option>
       <option value="90">90 days</option></select></label>
-  </div>
-  <section class="tiles" id="tiles" aria-label="Day summary"></section>
-  <section class="charts" id="charts"></section>
+  </form>
+  <section aria-labelledby="day-heading">
+    <h2 id="day-heading">Summary</h2>
+    <dl class="tiles" id="tiles"></dl>
+  </section>
+  <section aria-labelledby="charts-heading">
+    <h2 id="charts-heading" tabindex="-1">Charts</h2>
+    <div class="charts" id="charts"></div>
+  </section>
   <details class="card"><summary>Daily numbers as a table</summary>
-    <div class="scroll"><table id="table"></table></div></details>
+    <div id="table"></div></details>
 </main>
-<div id="tip" hidden></div>
+<noscript>WatchLocal needs JavaScript to show your data.</noscript>
 </body>
 </html>

@@ -60,6 +60,21 @@ network, set both `WATCHLOCAL_BIND=0.0.0.0` and `WATCHLOCAL_PASSWORD` in `.env`.
 username works. This is plain HTTP, so use it only on a network you trust and never
 forward the port to the internet; for remote access use a VPN such as WireGuard.
 
+## Accessibility
+
+The dashboard is built to meet WCAG 2.1 level AA, the standard US regulators use for web
+accessibility under the ADA, plus the 2.2 AA additions. In particular:
+
+- Everything works by keyboard. Each chart has a slider that reads out its values, and the
+  same data as a table.
+- Sleep stages differ by pattern as well as color. Light, dark and high-contrast modes work.
+- It fits a 320-pixel-wide screen (or 400% zoom) without sideways page scrolling.
+
+`tests/a11y.js` checks this in a real browser; its header says how to run it. Automated
+checks cannot prove compliance: the dashboard has not yet been tested by people who use
+screen readers or other assistive technology. An Android app, once there is one, must meet
+the same standard, including TalkBack, large text and 48dp touch targets.
+
 ## Limits
 
 - **Sleep stages are estimates.** They use the same per-minute scores and thresholds as
