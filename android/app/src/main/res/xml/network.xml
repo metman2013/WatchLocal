@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home servers rarely have certificates, so plain HTTP is possible. ServerAddress
+     limits it to private network addresses; anything else must use HTTPS. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

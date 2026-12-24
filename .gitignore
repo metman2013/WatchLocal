@@ -6,3 +6,13 @@
 *.sqlite
 .env
 __pycache__/
+
+# Android build output and signing keys
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+/android/.idea/
+*.apk
+*.jks
+*.keystore

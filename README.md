@@ -5,60 +5,115 @@ the watch, and WatchLocal stores and displays the data on your own computer. It 
 cloud service and makes no outbound requests.
 
 ```
-Amazfit watch --Bluetooth--> Gadgetbridge (Android) --export file--> WatchLocal (Docker)
+Amazfit watch --Bluetooth--> Gadgetbridge --> WatchLocal app --home Wi-Fi--> WatchLocal server
+                             \_____ your Android phone _____/               (your computer)
 ```
 
 It shows steps, heart rate, resting heart rate, sleep time, stress, blood oxygen and PAI.
 
-## Run it
+The server runs on a computer. The Android app (in `android/`) asks Gadgetbridge to read the
+watch, sends the result to the server, and shows the dashboard on your phone.
+
+## Set it up
+
+You need the watch, an Android phone, and a computer that runs
+[Docker](https://docs.docker.com/get-docker/), both on your home network.
+
+### 1. Start WatchLocal on the computer
 
 ```sh
-cp .env.example .env      # set TZ to your time zone, e.g. America/New_York
+git clone https://github.com/metman2013/WatchLocal
+cd WatchLocal
+cp .env.example .env
+```
+
+Edit `.env`: set `TZ` to your time zone (for example `America/New_York`), and remove the `#`
+from the last two lines so your phone can connect, choosing a long password. Then:
+
+```sh
 docker compose up -d --build
 ```
 
-Open <http://localhost:8080>. To see it with invented data first:
+Open <http://localhost:8080> on the computer. Any username works; the password is the one you
+chose. It says "No data yet" for now. Find the computer's address on your network
+(`ipconfig` on Windows, `ip addr` on Linux, System Settings > Network on a Mac); it usually
+looks like `192.168.1.20`. If your router can reserve that address, do so, so it stays the same.
+
+### 2. Connect the watch to Gadgetbridge
+
+1. Pair the watch once with the Zepp app. Zepp OS watches get their auth key from this.
+2. Get the key with Gadgetbridge's
+   [pairing guide](https://gadgetbridge.org/basics/pairing/huami-xiaomi-server/). Treat it
+   like a password.
+3. **Do not unpair the watch in Zepp**, which cancels the key. Just uninstall Zepp.
+4. Install [Gadgetbridge](https://gadgetbridge.org), add the watch with the key, and check
+   that it syncs.
+
+### 3. Let Gadgetbridge export
+
+Names can differ slightly between Gadgetbridge versions.
+
+1. Settings > Automations > Auto export: tap **Export location** and create a file, for
+   example `Gadgetbridge.db` in Downloads.
+2. In the **Intent API** settings (under developer options), turn on:
+   - Allow activity sync trigger
+   - Broadcast on activity sync finish
+   - Allow database export
+   - Broadcast on database export
+
+### 4. Install the WatchLocal app
+
+Copy the APK to the phone and open it; Android asks you to allow installing from that source.
+In the app:
+
+1. Enter the computer's address (such as `192.168.1.20:8080`) and the password, and tap
+   **Save settings**.
+2. Tap **Choose export file** and pick the file from step 3.
+3. Tap **Sync now**, then **Open dashboard**.
+4. Turn on **Sync automatically about every hour**. Android decides the exact timing. If it
+   stops, set battery use to unrestricted for both WatchLocal and Gadgetbridge.
+
+### If something goes wrong
+
+- **Could not reach WatchLocal:** open `http://ADDRESS:8080` in the phone's browser. If that
+  fails too, check that both devices are on the same Wi-Fi (not a guest network) and that the
+  computer's firewall allows port 8080.
+- **Gadgetbridge did not make a new export:** recheck step 3, and that the app's chosen file is
+  the export location.
+- **The dashboard is empty after a sync:** open the watch in Gadgetbridge and check that it
+  shows data there.
+
+## Build the app yourself
+
+Open the `android` folder in Android Studio, or with the Android SDK installed run
+`./gradlew assembleDebug` there. The APK lands in `app/build/outputs/apk/debug/`. An APK built
+on another machine is signed with a different key, so uninstall the old app before
+installing it.
+
+## Without the app
+
+Exports can also arrive through a folder that [Syncthing](https://syncthing.net) shares with
+the computer (set `WATCHLOCAL_INBOX_DIR` in `.env`), or by upload:
 
 ```sh
-python3 tests/fake_export.py inbox/demo.sqlite
+curl -u me -T Gadgetbridge.db http://ADDRESS:8080/api/import
 ```
 
-Before using real data, stop it and delete `inbox/demo.sqlite` and the `data` folder.
+Database and zip exports both work, and importing the same data twice is harmless. WatchLocal
+keeps history that later disappears from Gadgetbridge.
 
-## Connect the watch
+To try the dashboard with invented data, run `python3 tests/fake_export.py inbox/demo.sqlite`.
+Before using real data, stop WatchLocal and delete that file and the `data` folder.
 
-1. **Pair once with the Zepp app.** Zepp OS watches need an auth key that is created when
-   the official app first pairs with the watch.
-2. **Get the auth key** using Gadgetbridge's
-   [pairing guide](https://gadgetbridge.org/basics/pairing/huami-xiaomi-server/).
-   Treat the key like a password.
-3. **Do not unpair the watch inside Zepp**, because that invalidates the key. Once you have
-   the key, uninstall Zepp or stop it from running, so it does not compete for the watch.
-4. **Add the watch in Gadgetbridge** with that key.
-5. **Turn on automatic database export** in Gadgetbridge's settings, under Automations.
+## Privacy
 
-## Get exports into WatchLocal
-
-**Synced folder (recommended).** Point Gadgetbridge's export at a folder that
-[Syncthing](https://syncthing.net) shares with your computer, and set
-`WATCHLOCAL_INBOX_DIR` in `.env` to that folder. New and changed files are imported
-automatically, about 15 to 30 seconds after they stop changing.
-
-**Upload.** With a password set (below), any tool can send an export:
-
-```sh
-curl -u me -T Gadgetbridge http://YOUR-COMPUTER:8080/api/import
-```
-
-Database and zip exports both work. Importing the same data twice is harmless, and
-WatchLocal keeps history that later disappears from Gadgetbridge.
-
-## View it from your phone
-
-By default only the computer running it can open the dashboard. To allow your home
-network, set both `WATCHLOCAL_BIND=0.0.0.0` and `WATCHLOCAL_PASSWORD` in `.env`. Any
-username works. This is plain HTTP, so use it only on a network you trust and never
-forward the port to the internet; for remote access use a VPN such as WireGuard.
+- WatchLocal contacts no outside service. Your data is in the `data` folder on the computer.
+- Until you change `.env`, only the computer itself can open the dashboard.
+- Home use is plain HTTP: others on your Wi-Fi could in principle intercept it. Use a network
+  you trust, and never forward the port to the internet. For access away from home use a VPN
+  such as WireGuard or Tailscale.
+- The app refuses plain HTTP to public internet addresses, and is excluded from phone backups
+  because it stores the server password.
 
 ## Accessibility
 
@@ -72,8 +127,11 @@ accessibility under the ADA, plus the 2.2 AA additions. In particular:
 
 `tests/a11y.js` checks this in a real browser; its header says how to run it. Automated
 checks cannot prove compliance: the dashboard has not yet been tested by people who use
-screen readers or other assistive technology. An Android app, once there is one, must meet
-the same standard, including TalkBack, large text and 48dp touch targets.
+screen readers or other assistive technology.
+
+The Android app uses standard labeled controls, announces sync status, follows the phone's
+text size and dark mode, and has touch targets at least 48dp tall. It has not been tested with
+TalkBack yet.
 
 ## Limits
 
@@ -85,4 +143,5 @@ the same standard, including TalkBack, large text and 48dp touch targets.
 
 ## Development
 
-Python standard library only. Run the tests with `python3 -m unittest`.
+The server uses only the Python standard library, and the app only Android's own. Run the
+server tests with `python3 -m unittest`, and the app's with `./gradlew test lint` in `android/`.

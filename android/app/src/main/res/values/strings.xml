@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WatchLocal</string>
+    <string name="dashboard">Dashboard</string>
+    <string name="status_heading">Status</string>
+    <string name="never_synced">Not synced yet.</string>
+    <string name="sync_now">Sync now</string>
+    <string name="open_dashboard">Open dashboard</string>
+    <string name="settings_heading">Settings</string>
+    <string name="server_label">WatchLocal address, for example 192.168.1.20:8080</string>
+    <string name="password_label">WatchLocal password</string>
+    <string name="show_password">Show password</string>
+    <string name="save">Save settings</string>
+    <string name="saved">Settings saved.</string>
+    <string name="file_label">Gadgetbridge export file</string>
+    <string name="file_none">No file chosen</string>
+    <string name="file_chosen">Chosen: %s</string>
+    <string name="choose_file">Choose export file</string>
+    <string name="auto_sync">Sync automatically about every hour</string>
+    <string name="bad_address">Enter an address such as 192.168.1.20:8080</string>
+    <string name="need_password">Enter the password you set for WatchLocal</string>
+    <string name="need_settings">Enter and save the WatchLocal address and password first.</string>
+    <string name="need_file">Choose the Gadgetbridge export file first.</string>
+    <string name="starting">Starting…</string>
+    <string name="reading_watch">Asking Gadgetbridge to read the watch…</string>
+    <string name="exporting">Asking Gadgetbridge to export…</string>
+    <string name="uploading">Sending to WatchLocal…</string>
+    <string name="done">Synced %s.</string>
+    <string name="done_old">Sent, but Gadgetbridge did not make a new export, so the data may be old. In Gadgetbridge, check that the Intent API settings allow database export, and that the export location is this file. (%s)</string>
+    <string name="failed">Sync failed %1$s. %2$s</string>
+    <string name="no_gadgetbridge">Gadgetbridge is not installed on this phone.</string>
+    <string name="export_failed">Gadgetbridge could not export. Check its export location under Settings, Automations.</string>
+    <string name="file_unreadable">The export file cannot be read. Choose it again.</string>
+    <string name="wrong_password">WatchLocal did not accept the password.</string>
+    <string name="server_no_password">WatchLocal has no password set, so it refuses uploads.</string>
+    <string name="server_error">WatchLocal refused the export (code %d).</string>
+    <string name="unreachable">Could not reach WatchLocal. Check the address, and that this phone is on the same network.</string>
+    <string name="not_private">This address is on the public internet, where plain http would expose your data. Use an https address.</string>
+    <string name="reload">Try again</string>
+</resources>
