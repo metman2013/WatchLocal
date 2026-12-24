@@ -21,6 +21,9 @@ const svg = (tag, attrs, text) => {
   if (text != null) e.textContent = text;
   return e;
 };
+// Spelled out because older Android browser engines lack at() and replaceChildren().
+const last = list => list[list.length - 1];
+const setChildren = (parent, ...children) => { parent.textContent = ""; parent.append(...children); };
 const num = v => v == null ? "No data" : v.toLocaleString();
 const hours = m => m == null ? "No data" : `${Math.floor(m / 60)} hr` + (m % 60 ? ` ${m % 60} min` : "");
 const clock = ts => new Date(ts * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", timeZone: tz});
@@ -74,7 +77,7 @@ function chart({title, sub, points, kind, format = num, unitName = "", xTicks, g
   if (!known.length) { card.append(el("p", "No readings", "empty")); return card; }
   const say = v => format(v) + unitName;
   const ys = known.map(p => p.y);
-  card.append(el("p", `Lowest ${say(Math.min(...ys))}, highest ${say(Math.max(...ys))}, latest ${say(ys.at(-1))}.`));
+  card.append(el("p", `Lowest ${say(Math.min(...ys))}, highest ${say(Math.max(...ys))}, latest ${say(last(ys))}.`));
   if (legend) {
     const box = el("ul", null, "legend");
     legend.forEach((name, i) => {
@@ -107,7 +110,7 @@ function chart({title, sub, points, kind, format = num, unitName = "", xTicks, g
   slider.addEventListener("input", () => select(+slider.value));
 
   const tk = ticks((kind === "bar" ? 0 : min ?? Math.min(...ys)) / unit, Math.max(...ys, 1) / unit).map(v => v * unit);
-  const lo = tk[0], hi = tk.at(-1);
+  const lo = tk[0], hi = last(tk);
   // Drawn at the card's real width, so text keeps its size on small screens.
   const render = W => {
     X = x => L + x * (W - L - R);
@@ -122,32 +125,32 @@ function chart({title, sub, points, kind, format = num, unitName = "", xTicks, g
     if (kind === "bar") {
       const w = Math.max(Math.min((W - L - R) / points.length - 2, 24), 1);
       for (const p of known) {
-        const x = X(p.x) - w / 2, parts = p.parts || [p.y], last = parts.findLastIndex(v => v > 0);
+        const x = X(p.x) - w / 2, parts = p.parts || [p.y], topPart = parts.reduce((t, v, i) => v > 0 ? i : t, -1);
         let sum = 0;
         parts.forEach((v, i) => {
           if (!v) return;
           const base = Y(sum);
           sum += v;
           // 2px gap between stacked parts; only the topmost end is rounded
-          const top = Math.min(Y(sum) + (i < last ? 2 : 0), base), r = i === last ? Math.min(4, w / 2, base - top) : 0;
+          const top = Math.min(Y(sum) + (i < topPart ? 2 : 0), base), r = i === topPart ? Math.min(4, w / 2, base - top) : 0;
           s.append(svg("path", {...partFill(id, i),
             d: `M${x},${base}V${top + r}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}V${base}z`}));
         });
       }
     } else {
-      let d = "", last = null;
+      let d = "", lastX = null;
       known.forEach((p, i) => {
-        const joined = last != null && p.x - last <= gap;
+        const joined = lastX != null && p.x - lastX <= gap;
         d += `${joined ? "L" : "M"}${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`;
         const next = known[i + 1];
         if (!joined && !(next && next.x - p.x <= gap)) s.append(svg("circle", {class: "dot", cx: X(p.x), cy: Y(p.y), r: 4}));
-        last = p.x;
+        lastX = p.x;
       });
       s.append(svg("path", {class: "line", d}));
     }
     cross = svg("line", {class: "cross", y1: T, y2: H - B});
     s.append(cross);
-    plot.replaceChildren(s);
+    setChildren(plot, s);
     select(+slider.value);
   };
   plot.addEventListener("pointermove", e => {
@@ -201,10 +204,10 @@ async function draw(announce = false) {
   const q = `device=${$("device").value}` + ($("date").value ? `&date=${$("date").value}` : "");
   const [days, day] = await Promise.all([get(`api/daily?${q}&days=${$("days").value}`), get(`api/day?${q}`)]);
   if (mine !== request) return;
-  const today = days.at(-1);
+  const today = last(days);
   if (!$("date").value) $("date").value = today.date;
 
-  $("tiles").replaceChildren(...FIELDS.map(([key, label, f]) => {
+  setChildren($("tiles"), ...FIELDS.map(([key, label, f]) => {
     const t = el("div", null, "tile");
     t.append(el("dt", label), el("dd", f(today[key])));
     return t;
@@ -218,7 +221,7 @@ async function draw(announce = false) {
   trendTicks.day = true;
   const trend = key => days.map((d, i) => ({x: slot(i), y: d[key], label: dayName(d.date)}));
   const on = dayName(today.date), over = `last ${days.length} days`;
-  $("charts").replaceChildren(
+  setChildren($("charts"), 
     chart({title: "Heart rate", sub: `5-minute average, ${on}`, unitName: " bpm", points: within(day.hr), gap: 1800 / span, xTicks: dayTicks}),
     chart({title: "Steps", sub: `per day, ${over}`, points: trend("steps"), kind: "bar", xTicks: trendTicks}),
     chart({title: "Sleep", sub: `per night, estimated stages, ${over}`, legend: STAGES.map(s => s[1]),
@@ -228,7 +231,7 @@ async function draw(announce = false) {
     chart({title: "Blood oxygen", sub: `${on}`, unitName: "%", points: within(day.spo2), gap: 7200 / span, xTicks: dayTicks}),
   );
 
-  $("table").replaceChildren(table(`Daily numbers, ${over}`, ["Day", ...FIELDS.map(f => f[1])],
+  setChildren($("table"), table(`Daily numbers, ${over}`, ["Day", ...FIELDS.map(f => f[1])],
     [...days].reverse().map(d => [d.date, ...FIELDS.map(([key, , f]) => f(d[key]))])));
   $("day-heading").textContent = `Summary for ${on}`;
   if (announce) $("announce").textContent = `Showing ${on} and the ${over}.`;

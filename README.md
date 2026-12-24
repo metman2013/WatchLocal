@@ -22,7 +22,7 @@ You need the watch, an Android phone, and a computer that runs
 ### 1. Start WatchLocal on the computer
 
 ```sh
-git clone https://github.com/metman2013/WatchLocal
+git clone -b claude/beautiful-curie-1s86px https://github.com/metman2013/WatchLocal
 cd WatchLocal
 cp .env.example .env
 ```
@@ -68,7 +68,8 @@ In the app:
 
 1. Enter the computer's address (such as `192.168.1.20:8080`) and the password, and tap
    **Save settings**.
-2. Tap **Choose export file** and pick the file from step 3.
+2. Tap **Choose export file** and pick the file from step 3. If it is not listed, open the
+   menu at the top left of the file picker and choose Downloads.
 3. Tap **Sync now**, then **Open dashboard**.
 4. Turn on **Sync automatically about every hour**. Android decides the exact timing. If it
    stops, set battery use to unrestricted for both WatchLocal and Gadgetbridge.

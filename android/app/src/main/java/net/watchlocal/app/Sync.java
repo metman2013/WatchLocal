@@ -134,7 +134,8 @@ final class Sync {
     /** True once Gadgetbridge reports success, or the file has changed and then held still. */
     private boolean waitForExport(Uri file, String before) throws Failure, InterruptedException {
         String last = before;
-        for (long waited = 0; waited < EXPORT_WAIT_MS; waited += POLL_MS) {
+        long end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(EXPORT_WAIT_MS);
+        while (System.nanoTime() < end) {
             String event = events.poll(POLL_MS, TimeUnit.MILLISECONDS);
             if (EXPORT_DONE.equals(event)) return true;
             if (EXPORT_FAILED.equals(event)) throw new Failure(context.getString(R.string.export_failed));

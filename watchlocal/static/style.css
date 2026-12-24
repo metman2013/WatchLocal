@@ -21,15 +21,16 @@ body { margin: 0 auto; padding: 20px 16px 48px; max-width: 1100px; background: v
   color: var(--text); font: 1rem/1.5 system-ui, sans-serif; }
 h1 { font-size: 1.4rem; margin: 0; }
 h2 { font-size: 1.15rem; margin: 20px 0 10px; }
-:focus-visible, input[type=date]:focus-within { outline: 3px solid var(--text); outline-offset: 2px; }
+input[type=date]:focus-within { outline: 3px solid var(--text); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 16px; top: 4px; z-index: 3; background: var(--surface); color: var(--text); padding: 8px 12px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #error { font-weight: 600; margin: 0 0 12px; }
 #error:empty { display: none; }
 #status { color: var(--muted); margin: 2px 0 20px; }
-.filters { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 20px; }
-.filters label { color: var(--muted); }
+.filters { display: flex; flex-wrap: wrap; margin: 0 -16px 8px 0; }
+.filters label { color: var(--muted); margin: 0 16px 12px 0; }
 select, input { font: inherit; color: var(--text); background: var(--surface);
   border: 1px solid var(--control); border-radius: 6px; padding: 8px; margin-left: 4px; max-width: 100%; }
 .tiles { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; }
