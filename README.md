@@ -39,6 +39,19 @@ chose. It says "No data yet" for now. Find the computer's address on your networ
 (`ipconfig` on Windows, `ip addr` on Linux, System Settings > Network on a Mac); it usually
 looks like `192.168.1.20`. If your router can reserve that address, do so, so it stays the same.
 
+#### With Portainer instead
+
+Use this in place of the commands above:
+
+1. Go to **Stacks > Add stack > Web editor** and paste
+   [`docker-compose.portainer.yml`](docker-compose.portainer.yml).
+2. Under **Environment variables**, add `WATCHLOCAL_PASSWORD` (a long password) and `TZ`
+   (such as `America/New_York`). Add `WATCHLOCAL_PORT` if 8080 is already taken.
+3. Deploy. The first time takes a few minutes, because Docker builds the image from GitHub.
+
+To update later, open the stack's editor and choose **Update the stack**. Your history is in the
+`watchlocal-data` volume, so keep that volume if you ever remove the stack.
+
 ### 2. Connect the watch to Gadgetbridge
 
 1. Pair the watch once with the Zepp app. Zepp OS watches get their auth key from this.
