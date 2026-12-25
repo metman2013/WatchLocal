@@ -3,19 +3,40 @@
 #   WATCHLOCAL_PASSWORD  required; a long password of your choice
 #   TZ                   your time zone, for example America/New_York
 #   WATCHLOCAL_PORT      optional; 8080 if left out
-# Docker builds the image from GitHub, so nothing has to be copied to the server.
+# There is no image to build, because Portainer often cannot build one on a server
+# it reaches through an agent. A new container downloads WatchLocal from GitHub the
+# first time it starts, then keeps that copy.
 services:
   watchlocal:
-    build: https://github.com/metman2013/WatchLocal.git#claude/beautiful-curie-1s86px
-    image: watchlocal:local
-    pull_policy: build
+    image: python:3.13-slim
     restart: unless-stopped
+    working_dir: /app
+    command:
+      - python
+      - -c
+      - |
+        import io, os, tarfile, urllib.request
+        if not os.path.exists("/app/ready"):
+            url = "https://github.com/metman2013/WatchLocal/archive/" + os.environ["WATCHLOCAL_VERSION"] + ".tar.gz"
+            print("Downloading", url, flush=True)
+            data = urllib.request.urlopen(url, timeout=60).read()
+            with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+                for member in tar.getmembers():
+                    member.name = member.name.partition("/")[2]
+                    if member.name.startswith("watchlocal/"):
+                        tar.extract(member, "/app", filter="data")
+            open("/app/ready", "w").close()
+        os.execvp("python", ["python", "-m", "watchlocal.server"])
     ports:
       # Reachable from your home network. Never forward this port to the internet.
       - "${WATCHLOCAL_PORT:-8080}:8080"
     environment:
       TZ: ${TZ:-UTC}
       WATCHLOCAL_PASSWORD: ${WATCHLOCAL_PASSWORD:?Add WATCHLOCAL_PASSWORD under Environment variables}
+      WATCHLOCAL_VERSION: ${WATCHLOCAL_VERSION:-claude/beautiful-curie-1s86px}
+      WATCHLOCAL_DATA: /data
+      WATCHLOCAL_INBOX: /inbox
+      PYTHONUNBUFFERED: "1"
     volumes:
       - watchlocal-data:/data
       # Only for importing from a synced folder instead of the Android app:

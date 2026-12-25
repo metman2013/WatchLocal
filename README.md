@@ -47,10 +47,11 @@ Use this in place of the commands above:
    [`docker-compose.portainer.yml`](docker-compose.portainer.yml).
 2. Under **Environment variables**, add `WATCHLOCAL_PASSWORD` (a long password) and `TZ`
    (such as `America/New_York`). Add `WATCHLOCAL_PORT` if 8080 is already taken.
-3. Deploy. The first time takes a few minutes, because Docker builds the image from GitHub.
+3. Deploy. The container downloads WatchLocal from GitHub the first time it starts, so nothing
+   has to be built.
 
-To update later, open the stack's editor and choose **Update the stack**. Your history is in the
-`watchlocal-data` volume, so keep that volume if you ever remove the stack.
+To update later, open **Containers**, select the WatchLocal container and choose **Recreate**.
+Your history is in the `watchlocal-data` volume, so keep that volume if you ever remove the stack.
 
 ### 2. Connect the watch to Gadgetbridge
 
