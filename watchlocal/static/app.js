@@ -246,7 +246,7 @@ async function start() {
   const imp = s.last_import;
   if (!s.devices.length) {
     $("status").textContent = imp?.error ? `Last import failed: ${imp.error}`
-      : "No data yet. Put a Gadgetbridge export in the inbox folder and reload in about 30 seconds.";
+      : "No data yet. In the WatchLocal Android app, tap Sync now, then turn on hourly sync. When it says Synced, reload this page.";
     return;
   }
   for (const d of s.devices) { const o = el("option", d.name); o.value = d.id; $("device").append(o); }
